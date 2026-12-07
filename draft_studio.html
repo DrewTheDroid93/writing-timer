@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Swallowed Son — Writing Sprint & Pomodoro Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Newsreader', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0c0d10',
+            charcoal: '#14161b',
+            slatepanel: '#1b1e26',
+            amberink: '#f59e0b',
+            ambermuted: '#b45309',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-obsidian text-zinc-200 font-sans min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="border-b border-zinc-800/80 bg-charcoal/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <!-- Feather Pen SVG Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+            <line x1="16" y1="8" x2="2" y2="22"></line>
+            <line x1="17.5" y1="15" x2="9" y2="15"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
+            The Swallowed Son <span class="text-zinc-500 font-sans text-sm font-normal ml-1">/ Draft Studio</span>
+          </h1>
+          <p class="text-xs text-zinc-400">Contain the rabbit holes. Capture raw prose. Resolve <span class="font-mono text-amber-400/90">[TK]</span> later.</p>
+        </div>
+      </div>
+
+      <!-- Sound Toggle & Quick Rules -->
+      <div class="flex items-center gap-3 self-end sm:self-auto">
+        <button id="test-chime-btn" type="button" class="text-xs px-3 py-2 rounded-xl bg-zinc-800/70 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/60 transition flex items-center gap-1.5" title="Preview completion chime">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span>Test Chime</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+
+    <!-- Left Column: Timer & Sprint Tracker (7 cols on lg) -->
+    <section class="lg:col-span-7 flex flex-col gap-6">
+
+      <!-- Mode Selector Tabs -->
+      <div class="bg-charcoal border border-zinc-800/90 rounded-2xl p-2 grid grid-cols-2 sm:grid-cols-5 gap-1.5 shadow-lg">
+        <button data-mode="sprint" data-minutes="45" class="mode-btn active-mode px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition text-center flex flex-col items-center justify-center gap-0.5 bg-amber-500/15 text-amber-300 border border-amber-500/40">
+          <span>45m Sprint</span>
+          <span class="text-[10px] text-amber-400/70 font-mono">Deep Draft</span>
+        </button>
+        <button data-mode="pomodoro" data-minutes="25" class="mode-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition text-center flex flex-col items-center justify-center gap-0.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent">
+          <span>25m Classic</span>
+          <span class="text-[10px] text-zinc-500 font-mono">Pomodoro</span>
+        </button>
+        <button data-mode="admin" data-minutes="30" class="mode-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition text-center flex flex-col items-center justify-center gap-0.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent">
+          <span>30m Admin</span>
+          <span class="text-[10px] text-zinc-500 font-mono">Transcribe/[TK]</span>
+        </button>
+        <button data-mode="shortbreak" data-minutes="5" class="mode-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition text-center flex flex-col items-center justify-center gap-0.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent">
+          <span>5m Break</span>
+          <span class="text-[10px] text-zinc-500 font-mono">Rest Eyes</span>
+        </button>
+        <button data-mode="longbreak" data-minutes="10" class="mode-btn col-span-2 sm:col-span-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition text-center flex flex-col items-center justify-center gap-0.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent">
+          <span>10m Break</span>
+          <span class="text-[10px] text-zinc-500 font-mono">Reset</span>
+        </button>
+      </div>
+
+      <!-- Primary Timer Card -->
+      <div class="bg-charcoal border border-zinc-800/90 rounded-3xl p-6 sm:p-10 flex flex-col items-center justify-center relative overflow-hidden shadow-2xl">
+        <!-- Subtle Ambient Glow -->
+        <div id="ambient-glow" class="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none transition-opacity duration-700 opacity-60"></div>
+
+        <!-- Current Mode Badge -->
+        <div class="flex items-center gap-2 mb-6 z-10">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+          <span id="mode-label" class="text-xs uppercase tracking-widest font-semibold text-amber-400">45-Minute Writing Sprint</span>
+        </div>
+
+        <!-- Circular SVG Progress Ring + Digital Readout -->
+        <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center mb-6 z-10">
+          <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 260 260">
+            <circle cx="130" cy="130" r="116" stroke="currentColor" stroke-width="6" fill="transparent" class="text-zinc-800/80" />
+            <circle id="progress-ring" cx="130" cy="130" r="116" stroke="currentColor" stroke-width="6" fill="transparent"
+              stroke-dasharray="728.85" stroke-dashoffset="0" stroke-linecap="round"
+              class="text-amber-500 transition-all duration-500 ease-out" />
+          </svg>
+
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <div id="timer-display" class="font-mono text-5xl sm:text-6xl font-semibold tracking-tight text-zinc-100 select-none">
+              45:00
+            </div>
+            <p id="mode-directive" class="text-xs text-zinc-400 mt-2 max-w-[190px] text-center leading-relaxed">
+              No browser tabs. Type <span class="font-mono text-amber-400">[TK]</span> and keep moving.
+            </p>
+          </div>
+        </div>
+
+        <!-- Custom Minute Adjustment Controls -->
+        <div class="flex items-center gap-3 mb-7 z-10 bg-slatepanel/80 border border-zinc-800 rounded-2xl px-3 py-1.5">
+          <button id="minus-min-btn" type="button" class="p-2 rounded-xl hover:bg-zinc-700/60 text-zinc-300 transition text-xs font-mono" title="Subtract 1 minute">
+            -1m
+          </button>
+          <span class="text-xs text-zinc-500 font-mono px-1">Adjust Length</span>
+          <button id="plus-min-btn" type="button" class="p-2 rounded-xl hover:bg-zinc-700/60 text-zinc-300 transition text-xs font-mono" title="Add 1 minute">
+            +1m
+          </button>
+          <div class="h-4 w-px bg-zinc-700 mx-0.5"></div>
+          <input id="custom-min-input" type="number" min="1" max="180" placeholder="Min" class="w-14 bg-obsidian border border-zinc-700/80 rounded-lg px-2 py-1 text-xs font-mono text-center text-zinc-200 focus:outline-none focus:border-amber-500" />
+          <button id="set-custom-btn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
+            Set
+          </button>
+        </div>
+
+        <!-- Primary Action Controls -->
+        <div class="flex flex-wrap items-center justify-center gap-3 w-full max-w-md z-10">
+          <button id="start-pause-btn" type="button" class="flex-1 min-w-[140px] py-3.5 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-obsidian font-semibold text-sm sm:text-base transition shadow-lg shadow-amber-500/15 flex items-center justify-center gap-2">
+            <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <svg id="pause-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16"></rect>
+              <rect x="14" y="4" width="4" height="16"></rect>
+            </svg>
+            <span id="start-pause-text">Start Sprint</span>
+          </button>
+
+          <button id="reset-btn" type="button" class="py-3.5 px-5 rounded-2xl bg-slatepanel hover:bg-zinc-800 text-zinc-300 border border-zinc-700/70 font-medium text-sm transition flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Visual Sprint & Session Progress Tracker -->
+      <div class="bg-charcoal border border-zinc-800/90 rounded-2xl p-5 sm:p-6 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+              <span>Completed Sprints & Focus Blocks</span>
+              <span id="total-sprints-badge" class="px-2 py-0.5 text-xs font-mono rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">0</span>
+            </h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Daily target: 2 × 45m Writing Sprints + 1 × 30m Transcription/Admin Block</p>
+          </div>
+          <div class="flex items-center gap-2 self-start sm:self-auto">
+            <button id="manual-add-sprint-btn" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-slatepanel hover:bg-zinc-800 text-zinc-300 border border-zinc-700/70 transition">
+              + Log Block
+            </button>
+            <button id="reset-sprints-btn" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-red-950/40 text-zinc-400 hover:text-red-300 border border-zinc-800 transition">
+              Reset Count
+            </button>
+          </div>
+        </div>
+
+        <!-- Visual Tally Pips -->
+        <div id="sprint-pips-container" class="flex flex-wrap items-center gap-2.5 min-h-[40px] p-3 rounded-xl bg-obsidian/70 border border-zinc-800/80">
+          <!-- Populated dynamically via JS -->
+        </div>
+        <div class="flex items-center justify-between mt-3 text-xs text-zinc-500 font-mono">
+          <span id="total-minutes-focused">Total Focused Time: 0 mins</span>
+          <span>Saved automatically</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: [TK] Placeholder & Research Scratchpad (5 cols on lg) -->
+    <aside class="lg:col-span-5 flex flex-col bg-charcoal border border-zinc-800/90 rounded-3xl p-5 sm:p-6 shadow-2xl h-fit lg:sticky lg:top-24">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 font-mono text-xs font-semibold text-amber-400">[TK]</span>
+            <h2 class="text-base sm:text-lg font-semibold text-zinc-100">Research Parking Lot</h2>
+          </div>
+          <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
+            Spot a missing historical detail, character name, or fact mid-scene? Park it here immediately and resolve it during your 30-minute Admin Block.
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Add [TK] Form -->
+      <form id="tk-form" class="flex flex-col gap-2.5 mb-5">
+        <div class="flex gap-2">
+          <input
+            id="tk-chapter-input"
+            type="text"
+            placeholder="Scene / Ch. (opt)"
+            class="w-1/3 bg-obsidian border border-zinc-800 rounded-xl px-3 py-2.5 text-xs font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500/70"
+          />
+          <input
+            id="tk-note-input"
+            type="text"
+            required
+            placeholder="e.g., [TK] 19th-century apothecary glass color..."
+            class="w-2/3 bg-obsidian border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-500/70"
+          />
+        </div>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slatepanel hover:bg-zinc-800 text-amber-300 border border-amber-500/30 text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2">
+          <span>+ Park [TK] Item & Return to Draft</span>
+        </button>
+      </form>
+
+      <!-- Action Toolbar for Scratchpad -->
+      <div class="flex items-center justify-between border-y border-zinc-800/80 py-2.5 mb-3 text-xs">
+        <span id="tk-count-label" class="font-mono text-zinc-400">0 items parked</span>
+        <div class="flex items-center gap-2">
+          <button id="copy-tk-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy All</span>
+          </button>
+          <button id="export-tk-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 transition">
+            .TXT
+          </button>
+          <button id="clear-resolved-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-red-950/40 text-zinc-400 hover:text-red-300 border border-zinc-800 transition" title="Clear checked items">
+            Clear Done
+          </button>
+        </div>
+      </div>
+
+      <!-- [TK] List Container -->
+      <div id="tk-list" class="flex flex-col gap-2 max-h-[360px] overflow-y-auto pr-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Inline Confirmation Banner for Destructive Clears (No window.confirm) -->
+      <div id="confirm-bar" class="hidden mt-3 p-3 rounded-xl bg-red-950/40 border border-red-800/60 flex items-center justify-between gap-2 text-xs">
+        <span id="confirm-text" class="text-red-200">Reset completed sprint history?</span>
+        <div class="flex items-center gap-1.5">
+          <button id="confirm-yes-btn" type="button" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-medium">Confirm</button>
+          <button id="confirm-no-btn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300">Cancel</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * Application State & Persistence Keys
+     */
+    const STORAGE_KEYS = {
+      SPRINTS: 'swallowed_son_sprints_v1',
+      TK_ITEMS: 'swallowed_son_tk_items_v1'
+    };
+
+    const MODE_CONFIG = {
+      sprint: {
+        label: '45-Minute Writing Sprint',
+        directive: 'No browser tabs. Type <span class="font-mono text-amber-400">[TK]</span> and keep moving.',
+        defaultMinutes: 45,
+        isWork: true,
+        ringColor: 'text-amber-500',
+        glowColor: 'bg-amber-500/10'
+      },
+      pomodoro: {
+        label: '25-Minute Classic Pomodoro',
+        directive: 'Pure forward prose momentum. Do not edit previous paragraphs.',
+        defaultMinutes: 25,
+        isWork: true,
+        ringColor: 'text-amber-500',
+        glowColor: 'bg-amber-500/10'
+      },
+      admin: {
+        label: '30-Minute Admin & Transcription',
+        directive: 'Transcribe handwritten pages & resolve parked <span class="font-mono text-amber-400">[TK]</span> items.',
+        defaultMinutes: 30,
+        isWork: true,
+        ringColor: 'text-sky-400',
+        glowColor: 'bg-sky-500/10'
+      },
+      shortbreak: {
+        label: '5-Minute Rest Break',
+        directive: 'Step away from the screen. Stretch and rest your eyes.',
+        defaultMinutes: 5,
+        isWork: false,
+        ringColor: 'text-emerald-400',
+        glowColor: 'bg-emerald-500/10'
+      },
+      longbreak: {
+        label: '10-Minute Reset Break',
+        directive: 'Hydrate and let your subconscious untangle the next scene.',
+        defaultMinutes: 10,
+        isWork: false,
+        ringColor: 'text-emerald-400',
+        glowColor: 'bg-emerald-500/10'
+      }
+    };
+
+    let state = {
+      mode: 'sprint',
+      totalSeconds: 45 * 60,
+      remainingSeconds: 45 * 60,
+      isRunning: false,
+      timerInterval: null,
+      completedBlocks: [], // Array of { id, mode, minutes, timestamp }
+      tkItems: [],         // Array of { id, chapter, text, resolved, createdAt }
+      pendingConfirmAction: null
+    };
+
+    // DOM Elements
+    const timerDisplay = document.getElementById('timer-display');
+    const progressRing = document.getElementById('progress-ring');
+    const modeLabel = document.getElementById('mode-label');
+    const modeDirective = document.getElementById('mode-directive');
+    const statusDot = document.getElementById('status-dot');
+    const ambientGlow = document.getElementById('ambient-glow');
+    const startPauseBtn = document.getElementById('start-pause-btn');
+    const startPauseText = document.getElementById('start-pause-text');
+    const playIcon = document.getElementById('play-icon');
+    const pauseIcon = document.getElementById('pause-icon');
+    const resetBtn = document.getElementById('reset-btn');
+    const modeButtons = document.querySelectorAll('.mode-btn');
+    const minusMinBtn = document.getElementById('minus-min-btn');
+    const plusMinBtn = document.getElementById('plus-min-btn');
+    const customMinInput = document.getElementById('custom-min-input');
+    const setCustomBtn = document.getElementById('set-custom-btn');
+    const testChimeBtn = document.getElementById('test-chime-btn');
+
+    // Sprint Tracker Elements
+    const sprintPipsContainer = document.getElementById('sprint-pips-container');
+    const totalSprintsBadge = document.getElementById('total-sprints-badge');
+    const totalMinutesFocused = document.getElementById('total-minutes-focused');
+    const manualAddSprintBtn = document.getElementById('manual-add-sprint-btn');
+    const resetSprintsBtn = document.getElementById('reset-sprints-btn');
+
+    // [TK] Scratchpad Elements
+    const tkForm = document.getElementById('tk-form');
+    const tkChapterInput = document.getElementById('tk-chapter-input');
+    const tkNoteInput = document.getElementById('tk-note-input');
+    const tkList = document.getElementById('tk-list');
+    const tkCountLabel = document.getElementById('tk-count-label');
+    const copyTkBtn = document.getElementById('copy-tk-btn');
+    const exportTkBtn = document.getElementById('export-tk-btn');
+    const clearResolvedBtn = document.getElementById('clear-resolved-btn');
+
+    // Confirm Bar Elements
+    const confirmBar = document.getElementById('confirm-bar');
+    const confirmText = document.getElementById('confirm-text');
+    const confirmYesBtn = document.getElementById('confirm-yes-btn');
+    const confirmNoBtn = document.getElementById('confirm-no-btn');
+
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 116; // ~728.85
+
+    /**
+     * Load persisted state from localStorage safely
+     */
+    function loadState() {
+      try {
+        const savedSprints = localStorage.getItem(STORAGE_KEYS.SPRINTS);
+        if (savedSprints) {
+          state.completedBlocks = JSON.parse(savedSprints);
+        }
+        const savedTk = localStorage.getItem(STORAGE_KEYS.TK_ITEMS);
+        if (savedTk) {
+          state.tkItems = JSON.parse(savedTk);
+        }
+      } catch (err) {
+        console.error('Error loading localStorage state:', err);
+      }
+    }
+
+    function saveSprints() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SPRINTS, JSON.stringify(state.completedBlocks));
+      } catch (err) {
+        console.error('Error saving sprints:', err);
+      }
+    }
+
+    function saveTkItems() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.TK_ITEMS, JSON.stringify(state.tkItems));
+      } catch (err) {
+        console.error('Error saving [TK] items:', err);
+      }
+    }
+
+    /**
+     * Toast notification helper (non-blocking)
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderColor = type === 'success' ? 'border-emerald-500/50 text-emerald-200' : 'border-amber-500/50 text-amber-200';
+      toast.className = `px-4 py-2.5 rounded-xl bg-charcoal/95 backdrop-blur-md border ${borderColor} text-xs font-medium shadow-xl transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    /**
+     * Web Audio API Resonant Chime (No external sound URLs required)
+     */
+    function playCompletionChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // Warm harmonic triad (F4, A4, C5, E5) like a resonant writing bell
+        const frequencies = [349.23, 440.00, 523.25, 659.25];
+
+        frequencies.forEach((freq, index) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + index * 0.14);
+
+          gain.gain.setValueAtTime(0.0001, now + index * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.16 / (index * 0.4 + 1), now + index * 0.14 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.14 + 2.4);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now + index * 0.14);
+          osc.stop(now + index * 0.14 + 2.5);
+        });
+      } catch (err) {
+        console.warn('Web Audio API chime blocked or unsupported:', err);
+      }
+    }
+
+    /**
+     * Timer Formatting & Visual Ring Update
+     */
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const formatted = formatTime(state.remainingSeconds);
+      timerDisplay.textContent = formatted;
+      document.title = state.isRunning
+        ? `(${formatted}) The Swallowed Son — Draft Studio`
+        : `The Swallowed Son — Draft Studio`;
+
+      const fraction = state.totalSeconds > 0 ? state.remainingSeconds / state.totalSeconds : 0;
+      const offset = RING_CIRCUMFERENCE * (1 - fraction);
+      progressRing.style.strokeDashoffset = offset;
+
+      if (state.isRunning) {
+        startPauseText.textContent = 'Pause';
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+      } else {
+        startPauseText.textContent = state.remainingSeconds < state.totalSeconds ? 'Resume' : 'Start';
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        statusDot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+      }
+    }
+
+    /**
+     * Switch Timer Mode
+     */
+    function setMode(newMode) {
+      pauseTimer();
+      state.mode = newMode;
+      const cfg = MODE_CONFIG[newMode];
+      state.totalSeconds = cfg.defaultMinutes * 60;
+      state.remainingSeconds = state.totalSeconds;
+
+      // Update Tab Styling
+      modeButtons.forEach(btn => {
+        if (btn.dataset.mode === newMode) {
+          btn.className = 'mode-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition text-center flex flex-col items-center justify-center gap-0.5 bg-amber-500/15 text-amber-300 border border-amber-500/40';
+        } else {
+          btn.className = 'mode-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition text-center flex flex-col items-center justify-center gap-0.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent';
+        }
+      });
+
+      modeLabel.textContent = cfg.label;
+      modeDirective.innerHTML = cfg.directive;
+
+      // Update Ring & Glow colors
+      progressRing.className = `${cfg.ringColor} transition-all duration-500 ease-out`;
+      ambientGlow.className = `absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 ${cfg.glowColor} rounded-full blur-3xl pointer-events-none transition-opacity duration-700 opacity-70`;
+
+      updateTimerUI();
+    }
+
+    /**
+     * Timer Control Functions
+     */
+    function startTimer() {
+      if (state.isRunning) return;
+      if (state.remainingSeconds <= 0) {
+        state.remainingSeconds = state.totalSeconds;
+      }
+      state.isRunning = true;
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        if (state.remainingSeconds > 0) {
+          state.remainingSeconds--;
+          updateTimerUI();
+        } else {
+          handleTimerComplete();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      state.isRunning = false;
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      state.remainingSeconds = state.totalSeconds;
+      updateTimerUI();
+    }
+
+    function handleTimerComplete() {
+      pauseTimer();
+      playCompletionChime();
+
+      const cfg = MODE_CONFIG[state.mode];
+      const completedMinutes = Math.round(state.totalSeconds / 60);
+
+      if (cfg.isWork) {
+        logCompletedBlock(state.mode, completedMinutes);
+        showToast(`Block complete! Logged ${completedMinutes}m toward The Swallowed Son.`, 'success');
+      } else {
+        showToast('Break complete! Ready for your next sprint.', 'info');
+      }
+
+      state.remainingSeconds = state.totalSeconds;
+      updateTimerUI();
+    }
+
+    function adjustMinutes(delta) {
+      pauseTimer();
+      const currentMins = Math.round(state.totalSeconds / 60);
+      const nextMins = Math.max(1, Math.min(180, currentMins + delta));
+      state.totalSeconds = nextMins * 60;
+      state.remainingSeconds = state.totalSeconds;
+      updateTimerUI();
+    }
+
+    /**
+     * Sprint Tracker Rendering & Logic
+     */
+    function logCompletedBlock(mode, minutes) {
+      state.completedBlocks.push({
+        id: Date.now().toString(),
+        mode,
+        minutes,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      saveSprints();
+      renderSprintTracker();
+    }
+
+    function renderSprintTracker() {
+      sprintPipsContainer.innerHTML = '';
+      totalSprintsBadge.textContent = state.completedBlocks.length;
+
+      const totalMins = state.completedBlocks.reduce((acc, b) => acc + (b.minutes || 0), 0);
+      totalMinutesFocused.textContent = `Total Focused Time: ${totalMins} mins (${(totalMins / 60).toFixed(1)} hrs)`;
+
+      if (state.completedBlocks.length === 0) {
+        const empty = document.createElement('span');
+        empty.className = 'text-xs text-zinc-500 italic';
+        empty.textContent = 'No blocks completed yet. Start your first 45-minute sprint above.';
+        sprintPipsContainer.appendChild(empty);
+        return;
+      }
+
+      state.completedBlocks.forEach((block, idx) => {
+        const isAdmin = block.mode === 'admin';
+        const pip = document.createElement('div');
+        pip.className = isAdmin
+          ? 'px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-mono flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-mono flex items-center gap-1.5';
+        pip.title = `Completed at ${block.timestamp}`;
+        pip.innerHTML = `
+          <span class="w-2 h-2 rounded-full ${isAdmin ? 'bg-sky-400' : 'bg-amber-400'}"></span>
+          <span>#${idx + 1} · ${block.minutes}m ${isAdmin ? 'Admin' : 'Draft'}</span>
+        `;
+        sprintPipsContainer.appendChild(pip);
+      });
+    }
+
+    /**
+     * [TK] Placeholder Scratchpad Rendering & Logic
+     */
+    function renderTkList() {
+      tkList.innerHTML = '';
+      const unresolvedCount = state.tkItems.filter(i => !i.resolved).length;
+      tkCountLabel.textContent = `${unresolvedCount} active / ${state.tkItems.length} total`;
+
+      if (state.tkItems.length === 0) {
+        tkList.innerHTML = `
+          <div class="py-8 px-4 text-center border border-dashed border-zinc-800 rounded-2xl">
+            <p class="text-xs text-zinc-500">Your [TK] parking lot is empty.</p>
+            <p class="text-[11px] text-zinc-600 mt-1">Keep drafting—anything you need to verify goes here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      state.tkItems.forEach(item => {
+        const row = document.createElement('div');
+        row.className = `group flex items-start justify-between gap-2.5 p-3 rounded-xl border transition ${
+          item.resolved
+            ? 'bg-obsidian/40 border-zinc-800/50 opacity-60'
+            : 'bg-obsidian border-zinc-800 hover:border-zinc-700'
+        }`;
+
+        const left = document.createElement('label');
+        left.className = 'flex items-start gap-2.5 cursor-pointer flex-1 min-w-0';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = item.resolved;
+        checkbox.className = 'mt-0.5 rounded border-zinc-700 bg-charcoal text-amber-500 focus:ring-amber-500/40 cursor-pointer';
+        checkbox.addEventListener('change', () => {
+          item.resolved = checkbox.checked;
+          saveTkItems();
+          renderTkList();
+        });
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'flex flex-col min-w-0';
+
+        if (item.chapter) {
+          const chapTag = document.createElement('span');
+          chapTag.className = 'text-[10px] font-mono uppercase tracking-wider text-amber-400/80 mb-0.5';
+          chapTag.textContent = item.chapter;
+          textWrap.appendChild(chapTag);
+        }
+
+        const noteSpan = document.createElement('span');
+        noteSpan.className = `text-xs sm:text-sm break-words leading-snug ${
+          item.resolved ? 'line-through text-zinc-500' : 'text-zinc-200'
+        }`;
+        noteSpan.textContent = item.text;
+        textWrap.appendChild(noteSpan);
+
+        left.appendChild(checkbox);
+        left.appendChild(textWrap);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-zinc-600 hover:text-red-400 p-1 rounded-lg transition opacity-80 sm:opacity-0 sm:group-hover:opacity-100';
+        delBtn.title = 'Delete item';
+        delBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        `;
+        delBtn.addEventListener('click', () => {
+          state.tkItems = state.tkItems.filter(i => i.id !== item.id);
+          saveTkItems();
+          renderTkList();
+        });
+
+        row.appendChild(left);
+        row.appendChild(delBtn);
+        tkList.appendChild(row);
+      });
+    }
+
+    /**
+     * Inline Confirmation Helper (Replaces window.confirm)
+     */
+    function requestConfirmation(message, onConfirm) {
+      confirmText.textContent = message;
+      state.pendingConfirmAction = onConfirm;
+      confirmBar.classList.remove('hidden');
+    }
+
+    confirmYesBtn.addEventListener('click', () => {
+      if (typeof state.pendingConfirmAction === 'function') {
+        state.pendingConfirmAction();
+      }
+      state.pendingConfirmAction = null;
+      confirmBar.classList.add('hidden');
+    });
+
+    confirmNoBtn.addEventListener('click', () => {
+      state.pendingConfirmAction = null;
+      confirmBar.classList.add('hidden');
+    });
+
+    /**
+     * Event Listeners
+     */
+    startPauseBtn.addEventListener('click', () => {
+      if (state.isRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    });
+
+    resetBtn.addEventListener('click', resetTimer);
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        setMode(btn.dataset.mode);
+      });
+    });
+
+    minusMinBtn.addEventListener('click', () => adjustMinutes(-1));
+    plusMinBtn.addEventListener('click', () => adjustMinutes(1));
+
+    setCustomBtn.addEventListener('click', () => {
+      const val = parseInt(customMinInput.value, 10);
+      if (!isNaN(val) && val >= 1 && val <= 180) {
+        pauseTimer();
+        state.totalSeconds = val * 60;
+        state.remainingSeconds = state.totalSeconds;
+        customMinInput.value = '';
+        updateTimerUI();
+        showToast(`Timer set to ${val} minutes.`, 'info');
+      } else {
+        showToast('Enter a valid duration between 1 and 180 minutes.', 'info');
+      }
+    });
+
+    testChimeBtn.addEventListener('click', () => {
+      playCompletionChime();
+      showToast('Playing completion chime...', 'info');
+    });
+
+    manualAddSprintBtn.addEventListener('click', () => {
+      const cfg = MODE_CONFIG[state.mode];
+      const mins = Math.round(state.totalSeconds / 60);
+      logCompletedBlock(cfg.isWork ? state.mode : 'sprint', mins);
+      showToast(`Manually logged ${mins}m block.`, 'success');
+    });
+
+    resetSprintsBtn.addEventListener('click', () => {
+      if (state.completedBlocks.length === 0) return;
+      requestConfirmation('Reset all logged sprint blocks?', () => {
+        state.completedBlocks = [];
+        saveSprints();
+        renderSprintTracker();
+        showToast('Sprint counter reset.', 'info');
+      });
+    });
+
+    // [TK] Form Submission
+    tkForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawText = tkNoteInput.value.trim();
+      if (!rawText) return;
+
+      const formattedText = rawText.toUpperCase().includes('[TK]') ? rawText : `[TK] ${rawText}`;
+      const chapter = tkChapterInput.value.trim();
+
+      state.tkItems.unshift({
+        id: Date.now().toString(),
+        chapter,
+        text: formattedText,
+        resolved: false,
+        createdAt: new Date().toISOString()
+      });
+
+      saveTkItems();
+      renderTkList();
+      tkNoteInput.value = '';
+      showToast('Parked in [TK] list. Back to your scene!', 'success');
+    });
+
+    // Copy all [TK] items using document.execCommand('copy') for iFrame compatibility
+    copyTkBtn.addEventListener('click', () => {
+      if (state.tkItems.length === 0) {
+        showToast('No [TK] items to copy.', 'info');
+        return;
+      }
+
+      const formatted = state.tkItems
+        .map(item => `${item.resolved ? '[x]' : '[ ]'} ${item.chapter ? `(${item.chapter}) ` : ''}${item.text}`)
+        .join('\n');
+
+      const tempTextarea = document.createElement('textarea');
+      tempTextarea.value = `THE SWALLOWED SON — [TK] RESEARCH LIST\n=========================================\n${formatted}`;
+      document.body.appendChild(tempTextarea);
+      tempTextarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied all [TK] items to clipboard!', 'success');
+      } catch (err) {
+        showToast('Unable to copy automatically. Try exporting .TXT.', 'info');
+      }
+      document.body.removeChild(tempTextarea);
+    });
+
+    // Export [TK] items as .TXT file
+    exportTkBtn.addEventListener('click', () => {
+      if (state.tkItems.length === 0) {
+        showToast('No [TK] items to export.', 'info');
+        return;
+      }
+      const formatted = state.tkItems
+        .map(item => `${item.resolved ? '[x]' : '[ ]'} ${item.chapter ? `(${item.chapter}) ` : ''}${item.text}`)
+        .join('\n');
+      const content = `THE SWALLOWED SON — [TK] RESEARCH LIST\nExported: ${new Date().toLocaleString()}\n=========================================\n\n${formatted}`;
+
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'The_Swallowed_Son_TK_Notes.txt';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded The_Swallowed_Son_TK_Notes.txt', 'success');
+    });
+
+    // Clear checked [TK] items
+    clearResolvedBtn.addEventListener('click', () => {
+      const hasResolved = state.tkItems.some(i => i.resolved);
+      if (!hasResolved) {
+        showToast('Check off resolved items first before clearing.', 'info');
+        return;
+      }
+      state.tkItems = state.tkItems.filter(i => !i.resolved);
+      saveTkItems();
+      renderTkList();
+      showToast('Cleared resolved [TK] items.', 'info');
+    });
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      setMode('sprint');
+      renderSprintTracker();
+      renderTkList();
+    });
+  </script>
+</body>
+</html>
